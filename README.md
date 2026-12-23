@@ -1,10 +1,10 @@
 # استوديو كشف الأسرار المسرّبة في الكود | Code Secrets Leak Scanner Studio
 
-**المبرمج مرتضى / Programmer Mortada** — أمن سيبراني دفاعي | Defensive cybersecurity
+**المطور مرتضى / Developer Mortada** — أمن سيبراني دفاعي | Defensive cybersecurity
 
 🔗 المعاينة Live Preview: https://murtaza-omr.github.io/code-secrets-leak-scanner/
 📦 المستودع Repository: https://github.com/Murtaza-omr/code-secrets-leak-scanner
-🌐 منصة المبرمج مرتضى Mortada Platform: https://murtaza-omr.github.io/
+🌐 منصة المطور مرتضى Mortada Platform: https://murtaza-omr.github.io/
 
 ## العربية
 
@@ -50,4 +50,4 @@ Scan your code, `.env` and config files before you ship for leaked secrets — *
 - Instagram: [@hd34](https://instagram.com/hd34)
 - Phone / WhatsApp: [+17633422732](tel:+17633422732) · [+447576061496](tel:+447576061496)
 
-**المبرمج مرتضى / Programmer Mortada**
+**المطور مرتضى / Developer Mortada**
