@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استوديو كشف الأسرار المسرّبة في الكود | Code Secrets Leak Scanner — المبرمج مرتضى</title>
+<meta name="description" content="افحص كودك محلياً عن مفاتيح API وتوكنات ومفاتيح خاصة وكلمات مرور مسرّبة قبل النشر. Scan your code locally for leaked API keys, tokens, private keys and passwords before you ship.">
+<style>
+:root{--bg:#070b16;--panel:rgba(20,28,52,.72);--panel2:rgba(28,38,70,.55);--line:rgba(130,160,255,.22);--txt:#eef2ff;--mut:#a7b4d8;--red:#ff3b4e;--cyan:#22d3ee;--amber:#fbbf24;--green:#34d399;--vio:#a78bfa;--r:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(1000px 600px at 85% -10%,rgba(255,59,78,.20),transparent 60%),radial-gradient(900px 700px at 0% 110%,rgba(34,211,238,.16),transparent 60%),var(--bg);color:var(--txt);min-height:100vh}
+a{color:var(--cyan)}button,input,select,textarea{font:inherit}
+.wrap{max-width:1180px;margin:auto;padding:18px 14px 90px}
+header.top{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 0 6px}
+.brand{display:flex;gap:14px;align-items:center}
+.shield{width:62px;height:62px;flex:0 0 auto;filter:drop-shadow(0 8px 22px rgba(255,59,78,.45));animation:floaty 4s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.shield .scan{animation:sweep 2.6s ease-in-out infinite;transform-origin:center}
+@keyframes sweep{0%,100%{transform:translateY(-14px);opacity:.25}50%{transform:translateY(16px);opacity:1}}
+h1{margin:0;font-size:clamp(22px,4.4vw,36px);line-height:1.25;background:linear-gradient(90deg,#fff,#ffc2ca 45%,#8be9ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin-top:4px;max-width:720px;line-height:1.7}
+.credit{font-weight:700;color:#ffd7dc}
+.pill{display:inline-flex;gap:7px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 13px;font-size:13px;color:var(--mut)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+.btn{border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03));color:var(--txt);border-radius:12px;padding:10px 16px;cursor:pointer;transition:transform .15s,border-color .15s,background .15s;font-weight:600}
+.btn:hover{transform:translateY(-2px);border-color:var(--cyan)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,#c81e3a,#d9480f);border:none;color:#fff;box-shadow:0 10px 26px rgba(255,59,78,.35)}
+.btn.small{padding:9px 13px;font-size:13px;border-radius:9px;min-height:38px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:14px 0;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 18px 44px rgba(0,0,0,.35);animation:rise .55s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.card h2{margin:0 0 6px;font-size:20px;display:flex;gap:9px;align-items:center}
+.card h2 .ic{width:26px;height:26px;color:var(--cyan);transition:transform .3s}
+.card:hover h2 .ic{transform:rotate(-8deg) scale(1.12)}
+.hint{color:var(--mut);line-height:1.75;font-size:14.5px}
+.dash{display:grid;grid-template-columns:210px 1fr;gap:18px;align-items:center}
+@media(max-width:760px){.dash{grid-template-columns:1fr}}
+.ringbox{text-align:center}
+.ring{width:168px;height:168px;margin:auto;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .val b{font-size:44px;line-height:1}
+.ring .val span{color:var(--mut);font-size:13px;margin-top:5px}
+#ringArc{transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1),stroke .4s}
+.verdict{font-weight:800;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:11px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:13px;transition:transform .2s,border-color .2s}
+.stat:hover{transform:translateY(-3px);border-color:var(--cyan)}
+.stat b{display:block;font-size:27px;line-height:1.15}
+.stat span{color:var(--mut);font-size:12.5px;line-height:1.5;display:block}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media(max-width:760px){.charts{grid-template-columns:1fr}}
+.chart{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px}
+.chart h3{margin:0 0 10px;font-size:15px}
+.bar{display:grid;grid-template-columns:minmax(70px,118px) 1fr 34px;gap:9px;align-items:center;margin:7px 0;font-size:13px}
+.bar>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.drop:focus-visible{border-color:var(--cyan);background:rgba(34,211,238,.08)}
+.bar .track{height:13px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden}
+.bar .fill{height:100%;border-radius:99px;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+textarea#code{width:100%;min-height:190px;background:rgba(4,8,20,.75);border:1px solid var(--line);border-radius:14px;color:#dbe7ff;padding:14px;direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace;font-size:13.5px;line-height:1.6;resize:vertical}
+textarea#code:focus{outline:2px solid var(--cyan)}
+.drop{border:2px dashed rgba(130,160,255,.4);border-radius:14px;padding:20px;text-align:center;color:var(--mut);transition:.2s;cursor:pointer}
+.drop.over{border-color:var(--red);background:rgba(255,59,78,.08);color:var(--txt);transform:scale(1.01)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+label.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:14px}
+input[type=range]{accent-color:var(--red)}
+select,input[type=search]{background:rgba(4,8,20,.8);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.finding{border:1px solid var(--line);border-inline-start:5px solid var(--mut);background:var(--panel2);border-radius:14px;padding:14px;margin:11px 0}
+.finding.critical{border-inline-start-color:var(--red)}.finding.high{border-inline-start-color:#ff7a45}.finding.medium{border-inline-start-color:var(--amber)}.finding.low{border-inline-start-color:var(--cyan)}
+.finding.suppressed{opacity:.72}
+.fhead{display:flex;gap:9px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.tag{font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;border:1px solid var(--line)}
+.tag.critical{background:rgba(255,59,78,.18);color:#ffb3bc}.tag.high{background:rgba(255,122,69,.16);color:#ffc4a3}.tag.medium{background:rgba(251,191,36,.15);color:#fde68a}.tag.low{background:rgba(34,211,238,.14);color:#a5f3fc}
+code.ctx{display:block;direction:ltr;text-align:left;background:rgba(4,8,20,.8);border-radius:10px;padding:10px 12px;margin:10px 0;overflow-x:auto;white-space:pre;font-size:13px;color:#cfe0ff}
+.meta{color:var(--mut);font-size:13px;line-height:1.9}
+.meta b{color:var(--txt)}
+.empty{text-align:center;color:var(--mut);padding:26px 10px;line-height:1.8}
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}
+.rule{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px;font-size:13.5px;line-height:1.65}
+.rule b{display:block}
+.rule span{color:var(--mut)}
+ol.steps{line-height:2;color:var(--mut);padding-inline-start:22px}
+ol.steps b{color:var(--txt)}
+#log{max-height:190px;overflow:auto;font-size:13.5px;line-height:1.9;color:var(--mut)}
+#log div{border-bottom:1px dashed rgba(130,160,255,.15);padding:4px 0}
+footer{color:var(--mut);text-align:center;line-height:2.1;padding:22px 8px;font-size:14.5px}
+.warn{border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.09);border-radius:14px;padding:13px 15px;line-height:1.85;font-size:14.5px}
+/* Sabouna */
+#sabBtn{position:fixed;bottom:20px;inset-inline-end:20px;width:66px;height:66px;border-radius:50%;border:none;cursor:pointer;z-index:60;background:radial-gradient(circle at 32% 28%,#ff8a94,#ff3b4e 45%,#b30d24 85%);box-shadow:0 14px 34px rgba(255,59,78,.5),inset 0 -8px 16px rgba(0,0,0,.3);transition:transform .2s}
+#sabBtn:hover{transform:scale(1.08) rotate(-3deg)}
+#sabBtn .eye{position:absolute;top:24px;width:13px;height:17px;background:#fff;border-radius:50%;overflow:hidden}
+#sabBtn .eye.l{left:17px}#sabBtn .eye.r{right:17px}
+#sabBtn .pupil{position:absolute;width:7px;height:9px;background:#141414;border-radius:50%;left:3px;top:4px;transition:transform .08s linear}
+#sabBtn .shine{position:absolute;top:9px;left:14px;width:18px;height:11px;background:rgba(255,255,255,.75);border-radius:50%;transform:rotate(-24deg);filter:blur(1px)}
+#sabPanel{position:fixed;bottom:98px;inset-inline-end:20px;width:min(380px,calc(100vw - 32px));max-height:min(560px,calc(100dvh - 130px));display:flex;flex-direction:column;background:rgba(13,19,40,.97);border:1px solid var(--line);border-radius:20px;z-index:61;box-shadow:0 26px 60px rgba(0,0,0,.55);overflow:hidden;transform-origin:bottom right;transition:opacity .25s,transform .25s}
+#sabPanel.hide{opacity:0;transform:scale(.85) translateY(16px);pointer-events:none;visibility:hidden}
+[dir=rtl] #sabPanel{transform-origin:bottom left}
+#sabPanel header{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;background:linear-gradient(135deg,rgba(255,59,78,.28),rgba(34,211,238,.14));font-weight:800}
+#sabPanel header button{background:none;border:none;color:var(--txt);font-size:18px;cursor:pointer;padding:8px 12px;min-width:40px;min-height:40px}
+#msgs{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:9px;min-height:120px}
+.msg{max-width:88%;padding:10px 13px;border-radius:15px;line-height:1.75;font-size:14.5px;white-space:pre-wrap;word-break:break-word;animation:rise .3s ease both}
+.msg.bot{background:rgba(255,255,255,.09);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.me{background:linear-gradient(135deg,#c81e3a,#d9480f);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+[dir=rtl] .msg.bot{align-self:flex-end;border-radius:15px;border-bottom-right-radius:4px}
+[dir=rtl] .msg.me{align-self:flex-start;border-radius:15px;border-bottom-left-radius:4px}
+.quick{display:flex;gap:7px;flex-wrap:wrap;padding:0 14px 10px}
+.quick button{font-size:12.5px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);border-radius:999px;padding:9px 13px;cursor:pointer;min-height:38px}
+.quick button:hover{border-color:var(--cyan)}
+#ask{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+#qin{flex:1;background:rgba(4,8,20,.8);border:1px solid var(--line);border-radius:11px;color:var(--txt);padding:10px 12px;min-width:0}
+.typing{display:inline-flex;gap:5px}.typing i{width:8px;height:8px;border-radius:50%;background:var(--cyan);animation:blink 1s infinite}.typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+@keyframes blink{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="brand">
+    <svg class="shield" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a45"/><stop offset=".55" stop-color="#ff3b4e"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><path d="M50 4 88 18v28c0 26-16 42-38 50C28 88 12 72 12 46V18Z" fill="url(#sg)" opacity=".92"/><path d="M50 13 79 24v22c0 21-12 34-29 41C33 80 21 67 21 46V24Z" fill="#0b1226" opacity=".88"/><circle cx="43" cy="44" r="13" fill="none" stroke="#22d3ee" stroke-width="6"/><line x1="53" y1="54" x2="68" y2="69" stroke="#22d3ee" stroke-width="7" stroke-linecap="round"/><line class="scan" x1="26" y1="50" x2="74" y2="50" stroke="#ff3b4e" stroke-width="3" stroke-linecap="round"/></svg>
+    <div>
+      <h1 data-i="title"></h1>
+      <div class="sub"><span data-i="subtitle"></span><br><span class="credit" data-i="credit"></span></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:9px;flex-wrap:wrap">
+    <span class="pill"><span class="dot"></span><span data-i="local"></span></span>
+    <button class="btn" id="langBtn" type="button">English</button>
+  </div>
+</header>
+
+<section class="card" aria-label="dashboard">
+  <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h4l2-7 4 12 2-5h6"/></svg><span data-i="dash"></span></h2>
+  <p class="hint" data-i="dashHint"></p>
+  <div class="dash">
+    <div class="ringbox">
+      <div class="ring">
+        <svg width="168" height="168" viewBox="0 0 168 168"><circle cx="84" cy="84" r="72" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="14"/><circle id="ringArc" cx="84" cy="84" r="72" fill="none" stroke="#34d399" stroke-width="14" stroke-linecap="round" stroke-dasharray="452.4" stroke-dashoffset="452.4"/></svg>
+        <div class="val"><b id="scoreVal">—</b><span data-i="score"></span></div>
+      </div>
+      <div class="verdict" id="verdict" role="status" aria-live="polite"></div>
+      <div class="hint" id="scoreFormula" style="font-size:12.5px"></div>
+    </div>
+    <div class="grid" id="stats"></div>
+  </div>
+  <div class="charts">
+    <div class="chart"><h3 data-i="bySev"></h3><div id="sevChart"></div></div>
+    <div class="chart"><h3 data-i="byType"></h3><div id="typeChart"></div></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg><span data-i="input"></span></h2>
+  <div class="warn" data-i="privacy"></div>
+  <p class="hint" data-i="inputHint"></p>
+  <textarea id="code" spellcheck="false" aria-label="code"></textarea>
+  <div class="row">
+    <div class="drop" id="drop" tabindex="0" role="button" style="flex:1;min-width:230px"><span data-i="drop"></span><input type="file" id="files" multiple hidden></div>
+  </div>
+  <div id="fileList" class="meta"></div>
+  <div id="sampleBanner" class="warn" style="display:none;margin-top:10px"></div>
+  <div class="row">
+    <button class="btn primary" id="scanBtn" type="button">🔍 <span data-i="scan"></span></button>
+    <button class="btn" id="sampleBtn" type="button">🧪 <span data-i="sample"></span></button>
+    <button class="btn" id="clearBtn" type="button">🧹 <span data-i="clear"></span></button>
+  </div>
+  <div class="row" aria-label="settings">
+    <label class="ctl"><span data-i="entropy"></span> <input type="range" id="entropy" min="2.5" max="5" step="0.1" value="3.6"> <b id="entropyVal">3.6</b> <span class="meta" data-i="pwdNote"></span></label>
+    <label class="ctl"><input type="checkbox" id="optGeneric" checked> <span data-i="optGeneric"></span></label>
+    <label class="ctl"><input type="checkbox" id="optPii" checked> <span data-i="optPii"></span></label>
+    <label class="ctl"><input type="checkbox" id="optShowSupp"> <span data-i="optSupp"></span></label>
+  </div>
+</section>
+
+<section class="card">
+  <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 20h20Z"/><path d="M12 10v5M12 18.5v.1"/></svg><span data-i="findings"></span></h2>
+  <div class="row" style="margin-top:0">
+    <select id="sevFilter" aria-label="severity"></select>
+    <input type="search" id="q" aria-label="search">
+    <span class="meta" id="findCount" role="status" aria-live="polite"></span>
+  </div>
+  <div id="findings"><div class="empty" data-i="noScan"></div></div>
+  <div class="row">
+    <button class="btn small" data-exp="json" type="button">⬇ JSON</button>
+    <button class="btn small" data-exp="csv" type="button">⬇ CSV</button>
+    <button class="btn small" data-exp="sarif" type="button">⬇ SARIF</button>
+    <button class="btn small" data-exp="checklist" type="button">⬇ <span data-i="checklist"></span></button>
+    <button class="btn small" data-exp="precommit" type="button">⬇ pre-commit + gitleaks</button>
+    <button class="btn small" data-exp="gitignore" type="button">⬇ .gitignore</button>
+  </div>
+  <p class="hint" data-i="exportHint"></p>
+</section>
+
+<section class="card">
+  <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="5"/><path d="m11.5 11.5 9-9M17 4l3 3M14 7l3 3"/></svg><span data-i="rules"></span> (<span id="ruleCount"></span>)</h2>
+  <p class="hint" data-i="rulesHint"></p>
+  <div class="rules" id="rules"></div>
+</section>
+
+<section class="card">
+  <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i="how"></span></h2>
+  <ol class="steps" id="steps"></ol>
+  <h3 data-i="logT"></h3>
+  <div id="log"></div>
+</section>
+
+<footer>
+  <div><b data-i="credit"></b> · <span data-i="field"></span></div>
+  <div>Instagram: <a href="https://instagram.com/hd34" target="_blank" rel="noopener">@hd34</a> · <a href="tel:+17633422732">+17633422732</a> · <a href="tel:+447576061496">+447576061496</a></div>
+  <div><a href="https://murtaza-omr.github.io/" target="_blank" rel="noopener" data-i="platform"></a></div>
+</footer>
+</div>
+
+<button id="sabBtn" type="button" aria-label="Sabouna AI" aria-expanded="false" aria-controls="sabPanel"><span class="shine"></span><span class="eye l"><span class="pupil"></span></span><span class="eye r"><span class="pupil"></span></span></button>
+<div id="sabPanel" class="hide" role="dialog" aria-label="Sabouna AI" aria-hidden="true" inert>
+  <header><span>🔴 <span data-i="assistant"></span></span><button id="sabClose" type="button" aria-label="Close">✕</button></header>
+  <div id="msgs" aria-live="polite" tabindex="0"></div>
+  <div class="quick" id="quick"></div>
+  <form id="ask"><input id="qin" autocomplete="off" aria-label="Sabouna AI"><button class="btn primary small" type="submit" data-i="send"></button></form>
+</div>
+
+<script>
+"use strict";
+/* ============ i18n ============ */
+const T={
+ar:{title:"استوديو كشف الأسرار المسرّبة في الكود",subtitle:"افحص كودك وملفات الإعداد قبل النشر: مفاتيح API، توكنات، مفاتيح خاصة، كلمات مرور وروابط قواعد بيانات — بتحقق حقيقي (بصمات تحقق، Luhn، IBAN، إنتروبيا شانون) وتقارير منقّحة.",credit:"المبرمج مرتضى / Programmer Mortada",local:"فحص محلي 100٪ — لا يُرسل أي سر",dash:"لوحة التحكم الحية",dashHint:"كل مؤشر محسوب فعلياً من فحصك الحالي، ويتحدث فوراً مع كل تغيير في الإعدادات أو كتم نتيجة.",score:"درجة النظافة /100",bySev:"النتائج حسب الخطورة",byType:"أكثر الأنواع تكراراً",input:"الكود والملفات",privacy:"🔒 خصوصية صارمة: الفحص يجري بالكامل داخل متصفحك. لا تُرفع ملفاتك ولا أسرارك إلى أي خادم، والتقارير المصدّرة منقّحة دائماً (لا تحتوي السر كاملاً أبداً). لا تلصق سراً حقيقياً في محادثة المساعد.",inputHint:"الصق كوداً أو ملف .env أو إعدادات، أو اسحب ملفات حقيقية من جهازك (حتى 30 ملفاً، 2MB لكل ملف). أضف تعليق nosecret في نهاية سطر لكتمه عمداً.",drop:"📂 اسحب الملفات هنا أو اضغط للاختيار",scan:"افحص الآن",sample:"عيّنة اصطناعية موسومة",clear:"مسح الكل",entropy:"حد إنتروبيا الأسرار العامة",optGeneric:"كشف الإسنادات العامة (password=…)",optPii:"بيانات حساسة (بطاقات/IBAN)",optSupp:"إظهار المكتومة",findings:"النتائج",noScan:"لم يُجرَ فحص بعد. الصق كوداً أو حمّل العيّنة الاصطناعية ثم اضغط «افحص الآن».",checklist:"قائمة إصلاح",exportHint:"كل الصادرات منقّحة: تُظهر أول 4 وآخر حرفين فقط مع بادئة بصمة SHA-256 مختصرة للسر، حتى تستطيع تتبّعه دون إعادة نشره. SARIF يتوافق مع GitHub Code Scanning.",rules:"قواعد الكشف",rulesHint:"قواعد حقيقية بأنماط المزوّدين الرسمية، مع تحقق رياضي حيث يتوفر (CRC32 لتوكنات GitHub، Luhn للبطاقات، Mod-97 لـIBAN) وفلترة للقيم النائبة مثل your_key_here و${ENV}.",how:"طريقة الاستخدام",logT:"سجل الأحداث",field:"أمن سيبراني دفاعي",platform:"منصة المبرمج مرتضى",assistant:"صابونة AI",send:"إرسال",askPh:"اسأل صابونة عن المشروع أو نتائجك…",
+sev:{critical:"حرجة",high:"عالية",medium:"متوسطة",low:"منخفضة"},allSev:"كل درجات الخطورة",searchPh:"ابحث بالنوع أو الملف…",
+stats:{files:"ملفات مفحوصة",lines:"أسطر مفحوصة",findings:"نتائج نشطة",critical:"حرجة",unique:"أسرار فريدة",rules:"قواعد انطلقت",entropy:"أعلى إنتروبيا",suppressed:"مكتومة/إيجابية كاذبة",clean:"ملفات نظيفة"},
+verdictClean:"✅ نظيف — لا أسرار مكتشفة",verdictBad:"🚨 أسرار مكشوفة — دوّرها قبل أي نشر",verdictMid:"⚠️ نتائج تحتاج مراجعة",verdictNone:"بانتظار أول فحص",
+formula:"الدرجة = 100 − (حرجة×25 + عالية×15 + متوسطة×8 + منخفضة×3)، بحد أدنى 0. المكتومة لا تُحسب.",
+steps:["<b>الصق أو اسحب</b> كودك وملفات .env والإعدادات — كل شيء يبقى على جهازك.","<b>اضغط افحص الآن</b> وراجع لوحة التحكم: الدرجة، الخطورة، الأنواع، أعلى إنتروبيا.","<b>افتح كل نتيجة</b>: الملف والسطر والسياق المنقّح وسبب الثقة وخطوات الإصلاح الخاصة بالمزوّد.","<b>دوّر أي سر حقيقي فوراً</b> عند المزوّد أولاً، ثم احذفه من الكود والتاريخ — الحذف وحده لا يكفي بعد النشر.","<b>صدّر تقريراً منقّحاً</b> (JSON/CSV/SARIF) وفعّل pre-commit + gitleaks و.gitignore لمنع التكرار."],
+sampleNote:"⚠️ عيّنة اصطناعية بالكامل: كل القيم مولّدة للتجربة وليست أسراراً حقيقية.",
+cleanMsg:"✅ لا نتائج مطابقة للفلاتر الحالية.",falsePos:"إيجابية كاذبة — اكتم",unmute:"إلغاء الكتم",confidence:"الثقة",entropyL:"الإنتروبيا",fingerprint:"بصمة SHA-256",fix:"الإصلاح",line:"سطر",col:"عمود",verified:"بصمة تحقق صحيحة",unverified:"بصمة تحقق غير مطابقة (قد يكون اصطناعياً/معدّلاً)",knownExample:"قيمة مثال رسمية معروفة",
+logScan:(f,l,n)=>`فحص: ${f} ملف، ${l} سطر، ${n} نتيجة نشطة`,logSample:"حُمّلت العيّنة الاصطناعية الموسومة",logFiles:n=>`أُضيف ${n} ملف من الجهاز`,logExport:k=>`صُدّر ${k} (منقّح)`,logMute:"كُتمت نتيجة كإيجابية كاذبة",logClear:"مُسح الإدخال والنتائج",nothing:"لا شيء لفحصه: الصق كوداً أو أضف ملفات أولاً — لن أعلن نظافة شيء لم يُفحص.",stale:"⚠️ تغيّر الإدخال بعد الفحص — أعد الفحص قبل الاعتماد على النتائج أو تصديرها.",logUnmute:"أُلغي كتم نتيجة",logSkipped:(n,r)=>`تُخطّي ${n} ملف (${r})`,showMore:"عرض المزيد",pwdNote:"كلمات المرور تُعلَّم دائماً مهما كانت الإنتروبيا",exportBlocked:"صدّر بعد إجراء فحص فعلي أولاً.",
+quick:["ما هذا المشروع؟","كيف أستخدمه؟","ماذا تعني درجتي؟","وجدت سراً، ماذا أفعل؟"],
+greet:"مرحباً! أنا صابونة AI 🔴 أشرح لك هذا الاستوديو وأقرأ نتائج فحصك الحالية. تذكير: لا تلصق أي سر حقيقي هنا أبداً."},
+en:{title:"Code Secrets Leak Scanner Studio",subtitle:"Scan your code and config before you ship: API keys, tokens, private keys, passwords and database URLs — with real validation (checksums, Luhn, IBAN, Shannon entropy) and redacted reports.",credit:"Programmer Mortada / المبرمج مرتضى",local:"100% local scan — no secret ever sent",dash:"Live dashboard",dashHint:"Every indicator is computed from your current scan and updates instantly when settings change or a finding is suppressed.",score:"Clean score /100",bySev:"Findings by severity",byType:"Most frequent types",input:"Code & files",privacy:"🔒 Strict privacy: scanning runs entirely in your browser. Your files and secrets are never uploaded anywhere, and exported reports are always redacted (never contain the full secret). Never paste a real secret into the assistant chat.",inputHint:"Paste code, a .env or config, or drop real files from your device (up to 30 files, 2MB each). Add a nosecret comment at the end of a line to suppress it deliberately.",drop:"📂 Drop files here or click to choose",scan:"Scan now",sample:"Labeled synthetic sample",clear:"Clear all",entropy:"Generic-secret entropy threshold",optGeneric:"Generic assignments (password=…)",optPii:"Sensitive data (cards/IBAN)",optSupp:"Show suppressed",findings:"Findings",noScan:"No scan yet. Paste code or load the synthetic sample, then press “Scan now”.",checklist:"Fix checklist",exportHint:"All exports are redacted: first 4 + last 2 characters plus a short SHA-256 fingerprint prefix, so you can track a secret without re-publishing it. SARIF works with GitHub Code Scanning.",rules:"Detection rules",rulesHint:"Real rules using official provider formats, with mathematical validation where available (GitHub token CRC32, card Luhn, IBAN Mod-97) and placeholder filtering such as your_key_here and ${ENV}.",how:"How to use",logT:"Event log",field:"Defensive cybersecurity",platform:"Mortada Platform",assistant:"Sabouna AI",send:"Send",askPh:"Ask Sabouna about the project or your results…",
+sev:{critical:"Critical",high:"High",medium:"Medium",low:"Low"},allSev:"All severities",searchPh:"Search type or file…",
+stats:{files:"Files scanned",lines:"Lines scanned",findings:"Active findings",critical:"Critical",unique:"Unique secrets",rules:"Rules triggered",entropy:"Max entropy",suppressed:"Suppressed / false +",clean:"Clean files"},
+verdictClean:"✅ Clean — no secrets found",verdictBad:"🚨 Exposed secrets — rotate before any publish",verdictMid:"⚠️ Findings need review",verdictNone:"Waiting for first scan",
+formula:"Score = 100 − (critical×25 + high×15 + medium×8 + low×3), floored at 0. Suppressed findings don't count.",
+steps:["<b>Paste or drop</b> your code, .env and config files — everything stays on your device.","<b>Press Scan now</b> and read the dashboard: score, severities, types, max entropy.","<b>Open each finding</b>: file, line, redacted context, confidence reason and provider-specific fix steps.","<b>Rotate any real secret immediately</b> at the provider first, then remove it from code and history — deletion alone is not enough after publishing.","<b>Export a redacted report</b> (JSON/CSV/SARIF) and enable pre-commit + gitleaks and .gitignore to prevent repeats."],
+sampleNote:"⚠️ Fully synthetic sample: every value is generated for testing and is not a real secret.",
+cleanMsg:"✅ No findings match the current filters.",falsePos:"False positive — suppress",unmute:"Un-suppress",confidence:"Confidence",entropyL:"Entropy",fingerprint:"SHA-256 fingerprint",fix:"Fix",line:"line",col:"col",verified:"checksum valid",unverified:"checksum mismatch (may be synthetic/edited)",knownExample:"known official example value",
+logScan:(f,l,n)=>`Scan: ${f} files, ${l} lines, ${n} active findings`,logSample:"Labeled synthetic sample loaded",logFiles:n=>`Added ${n} file(s) from device`,logExport:k=>`Exported ${k} (redacted)`,logMute:"Finding suppressed as false positive",logClear:"Input and results cleared",nothing:"Nothing to scan: paste code or add files first — I will not certify cleanliness of something never scanned.",stale:"⚠️ Input changed after the scan — re-scan before relying on or exporting results.",logUnmute:"Finding un-suppressed",logSkipped:(n,r)=>`Skipped ${n} file(s) (${r})`,showMore:"Show more",pwdNote:"Passwords are always flagged regardless of entropy",exportBlocked:"Run an actual scan before exporting a report.",
+quick:["What is this project?","How do I use it?","What does my score mean?","I found a secret, what now?"],
+greet:"Hi! I'm Sabouna AI 🔴 I explain this studio and read your current scan results. Reminder: never paste a real secret here."}
+};
+let lang=localStorage.getItem("secrets-lang")||"ar";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ============ core math (pure, testable) ============ */
+function shannon(s){if(!s)return 0;const f={};let n=0;for(const c of s){f[c]=(f[c]||0)+1;n++}let h=0;for(const k in f){const p=f[k]/n;h-=p*Math.log2(p)}return h}
+function cardBrand(d){return /^4/.test(d)||/^(5[1-5]|2[2-7])/.test(d)||/^3[47]/.test(d)||/^(6011|65|64[4-9])/.test(d)||/^35/.test(d)||/^6/.test(d)}
+function luhn(num){const d=num.replace(/\D/g,"");if(d.length<13||d.length>19||!cardBrand(d))return false;let sum=0,alt=false;for(let i=d.length-1;i>=0;i--){let n=+d[i];if(alt){n*=2;if(n>9)n-=9}sum+=n;alt=!alt}return sum%10===0}
+const IBAN_COUNTRIES=new Set("AD AE AL AT AZ BA BE BG BH BR BY CH CR CY CZ DE DJ DK DO EE EG ES FI FO FR GB GE GI GL GR GT HR HU IE IL IQ IS IT JO KW KZ LB LC LI LT LU LV LY MC MD ME MK MR MT MU NL NO PK PL PS PT QA RO RS SA SE SI SK SM ST SV TL TN TR UA VA VG XK".split(" "));
+function ibanValid(raw){const s=raw.replace(/[\s-]/g,"").toUpperCase();if(!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s)||!IBAN_COUNTRIES.has(s.slice(0,2)))return false;const r=s.slice(4)+s.slice(0,4);let rem=0;for(const c of r){const v=/[A-Z]/.test(c)?String(c.charCodeAt(0)-55):c;for(const ch of v)rem=(rem*10+(+ch))%97}return rem===1}
+const CRC_TABLE=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(str){let c=0xFFFFFFFF;for(let i=0;i<str.length;i++)c=CRC_TABLE[(c^str.charCodeAt(i))&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function base62Decode(s){const A="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";let n=0n;for(const c of s){const i=A.indexOf(c);if(i<0)return null;n=n*62n+BigInt(i)}return n}
+/* GitHub new-format tokens: prefix + base62 body whose last 6 chars are CRC32 of the rest, base62-encoded */
+function githubChecksum(token){const body=token.replace(/^(ghp|gho|ghu|ghs|ghr)_/,"");if(body.length<10)return null;const data=body.slice(0,-6),sum=base62Decode(body.slice(-6));if(sum===null)return null;return BigInt(crc32(data))===sum}
+function redact(v){if(v.length<=8)return "••••••";return v.slice(0,4)+"••••••"+v.slice(-2)}
+const PLACEHOLDER=/(^|[-_ .])(your|example|placeholder|dummy|sample|fake|insert|replace|todo|test|demo|changeme|change[-_ ]me)([-_ .]|$)|xxx+|\*{3,}|<[^>]+>|\$\{[^}]+\}|process\.env|os\.environ|getenv|env\(|^\{\{.*\}\}$|^%[A-Z_]+%$|^\$\([A-Z_]+\)$|^(vault:|op:\/\/)/i;
+function isPlaceholder(v){return PLACEHOLDER.test(v)||/^([a-z])\1+$/.test(v)}
+const LABEL_VALUE=/^(password|confirm password|enter password|your password|new password|old password|api key|secret|token|username|كلمة المرور|تأكيد كلمة المرور|أدخل كلمة المرور)$/i;
+
+/* ============ rules ============ */
+const FIX={
+rotate:{ar:"دوّر/ألغِ هذا السر عند المزوّد فوراً، ثم انقله إلى متغيرات بيئة أو مدير أسرار، واحذفه من تاريخ Git (git filter-repo) — أي نسخة منشورة تُعدّ مكشوفة.",en:"Rotate/revoke this secret at the provider immediately, move it to environment variables or a secret manager, and purge it from Git history (git filter-repo) — any published copy counts as exposed."},
+key:{ar:"اعتبر المفتاح الخاص مكشوفاً: ألغِ الشهادة/المفتاح وأصدر بديلاً، خزّنه خارج المستودع بصلاحيات 600، ولا ترفعه أبداً.",en:"Treat the private key as exposed: revoke the certificate/key and issue a replacement, store it outside the repo with 600 permissions, never commit it."},
+password:{ar:"غيّر كلمة المرور فوراً، وانقلها إلى متغير بيئة أو مدير أسرار، وفعّل التحقق بخطوتين للحساب.",en:"Change the password immediately, move it to an environment variable or secret manager, and enable two-factor authentication on the account."},
+pii:{ar:"احذف البيانات الحساسة من الكود والسجلات، وخزّنها مشفّرة في نظام مخصص، وراجع من وصل إليها.",en:"Remove the sensitive data from code and logs, store it encrypted in a dedicated system, and review who accessed it."},
+generic:{ar:"تحقق إن كانت قيمة حقيقية: إن نعم دوّرها وانقلها لمتغيرات بيئة؛ إن كانت نائبة، وثّقها كمثال واضح أو اكتمها بـ nosecret.",en:"Verify whether it is real: if yes, rotate it and move it to environment variables; if it is a placeholder, label it clearly as an example or suppress with nosecret."}};
+const RULES=[
+{id:"aws-access-key",sev:"critical",conf:95,fix:"rotate",re:/\b(AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\b/g,name:{ar:"مفتاح وصول AWS",en:"AWS access key"},desc:{ar:"معرّف مفتاح AWS بصيغته الرسمية",en:"AWS access key ID in official format"}},
+{id:"aws-secret",sev:"critical",conf:90,fix:"rotate",re:/["']?aws_secret_access_key["']?\s*[:=]\s*['"]?([A-Za-z0-9/+=]{40})['"]?/gi,group:1,name:{ar:"سر AWS",en:"AWS secret access key"},desc:{ar:"سر AWS بسياقه الصريح",en:"AWS secret with explicit context"}},
+{id:"github-token",sev:"critical",conf:97,fix:"rotate",re:/\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,255}\b/g,validate:v=>githubChecksum(v),name:{ar:"توكن GitHub",en:"GitHub token"},desc:{ar:"توكن GitHub مع تحقق CRC32",en:"GitHub token with CRC32 checksum"}},
+{id:"github-pat",sev:"critical",conf:97,fix:"rotate",re:/\bgithub_pat_[A-Za-z0-9_]{22,255}\b/g,name:{ar:"GitHub PAT دقيق",en:"GitHub fine-grained PAT"},desc:{ar:"توكن وصول شخصي دقيق الصلاحيات",en:"Fine-grained personal access token"}},
+{id:"gitlab-token",sev:"critical",conf:95,fix:"rotate",re:/\bglpat-[A-Za-z0-9_-]{20,}\b/g,name:{ar:"توكن GitLab",en:"GitLab token"},desc:{ar:"توكن وصول GitLab",en:"GitLab access token"}},
+{id:"openai-key",sev:"critical",conf:95,fix:"rotate",re:/\bsk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{20,}\b/g,skip:v=>/^sk-ant-/.test(v),name:{ar:"مفتاح OpenAI",en:"OpenAI API key"},desc:{ar:"مفتاح API بصيغة sk-",en:"API key in sk- format"}},
+{id:"anthropic-key",sev:"critical",conf:97,fix:"rotate",re:/\bsk-ant-[A-Za-z0-9_-]{20,}\b/g,name:{ar:"مفتاح Anthropic",en:"Anthropic API key"},desc:{ar:"مفتاح Claude API",en:"Claude API key"}},
+{id:"google-api-key",sev:"high",conf:93,fix:"rotate",re:/\bAIza[0-9A-Za-z_-]{35}\b/g,name:{ar:"مفتاح Google API",en:"Google API key"},desc:{ar:"مفتاح Google/Firebase API",en:"Google/Firebase API key"}},
+{id:"stripe-live",sev:"critical",conf:97,fix:"rotate",re:/\b[sr]k_live_[A-Za-z0-9]{16,}\b/g,name:{ar:"مفتاح Stripe الحي",en:"Stripe live secret key"},desc:{ar:"مفتاح دفع حي — خطر مالي مباشر",en:"Live payment key — direct financial risk"}},
+{id:"stripe-test",sev:"medium",conf:90,fix:"rotate",re:/\b[sr]k_test_[A-Za-z0-9]{16,}\b/g,name:{ar:"مفتاح Stripe تجريبي",en:"Stripe test key"},desc:{ar:"مفتاح اختبار — انقله لبيئة أيضاً",en:"Test key — still move it to env"}},
+{id:"slack-token",sev:"critical",conf:95,fix:"rotate",re:/\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g,name:{ar:"توكن Slack",en:"Slack token"},desc:{ar:"توكن بوت/مستخدم Slack",en:"Slack bot/user token"}},
+{id:"slack-webhook",sev:"high",conf:95,fix:"rotate",re:/https:\/\/hooks\.slack\.com\/services\/T[A-Za-z0-9]+\/B[A-Za-z0-9]+\/[A-Za-z0-9]+/g,name:{ar:"Slack Webhook",en:"Slack webhook"},desc:{ar:"رابط Webhook يسمح بالنشر بالقناة",en:"Webhook URL that can post to a channel"}},
+{id:"discord-webhook",sev:"high",conf:95,fix:"rotate",re:/https:\/\/(?:discord|discordapp)\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+/g,name:{ar:"Discord Webhook",en:"Discord webhook"},desc:{ar:"رابط Webhook ديسكورد",en:"Discord webhook URL"}},
+{id:"telegram-bot",sev:"critical",conf:92,fix:"rotate",re:/\b\d{8,12}:[A-Za-z0-9_-]{35}\b/g,name:{ar:"توكن بوت تيليغرام",en:"Telegram bot token"},desc:{ar:"توكن BotFather — سيطرة كاملة على البوت",en:"BotFather token — full bot control"}},
+{id:"sendgrid",sev:"critical",conf:95,fix:"rotate",re:/\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}\b/g,name:{ar:"مفتاح SendGrid",en:"SendGrid API key"},desc:{ar:"مفتاح إرسال بريد SendGrid",en:"SendGrid mail API key"}},
+{id:"twilio",sev:"high",conf:90,fix:"rotate",re:/\bSK[0-9a-f]{32}\b/g,name:{ar:"مفتاح Twilio",en:"Twilio API key"},desc:{ar:"مفتاح Twilio بصيغة SK+hex",en:"Twilio key in SK+hex format"}},
+{id:"npm-token",sev:"critical",conf:93,fix:"rotate",re:/\bnpm_[A-Za-z0-9]{36}\b/g,name:{ar:"توكن npm",en:"npm token"},desc:{ar:"توكن نشر حزم npm",en:"npm publish token"}},
+{id:"shopify-token",sev:"critical",conf:95,fix:"rotate",re:/\bshp(?:at|ss|pa|ca)_[a-fA-F0-9]{32,}\b/g,name:{ar:"توكن Shopify",en:"Shopify token"},desc:{ar:"توكن وصول متجر Shopify",en:"Shopify store access token"}},
+{id:"stripe-webhook",sev:"high",conf:95,fix:"rotate",re:/\bwhsec_[A-Za-z0-9]{16,}\b/g,name:{ar:"سر Stripe Webhook",en:"Stripe webhook secret"},desc:{ar:"سر توقيع Webhook من Stripe",en:"Stripe webhook signing secret"}},
+{id:"private-key",sev:"critical",conf:99,fix:"key",re:/-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----/g,name:{ar:"مفتاح خاص PEM",en:"PEM private key"},desc:{ar:"كتلة مفتاح خاص كاملة",en:"Full private key block"}},
+{id:"jwt",sev:"high",conf:88,fix:"rotate",re:/\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,name:{ar:"توكن JWT",en:"JWT token"},desc:{ar:"JWT موقّع قد يمنح جلسة حية",en:"Signed JWT that may grant a live session"}},
+{id:"db-uri",sev:"critical",conf:94,fix:"password",re:/\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp|sqlserver):\/\/[^\s:'"\/@]*:([^\s'"@\/]{3,})@/gi,group:1,whole:true,name:{ar:"رابط قاعدة بيانات بكلمة مرور",en:"Database URI with password"},desc:{ar:"بيانات اتصال قاعدة بيانات مضمّنة",en:"Embedded database credentials"}},
+{id:"basic-auth-url",sev:"high",conf:90,fix:"password",re:/https?:\/\/[^\s:'"\/@]+:([^\s'"@\/]{3,})@[^\s'"\/]+/gi,group:1,whole:true,name:{ar:"رابط بمصادقة أساسية",en:"URL with basic-auth password"},desc:{ar:"كلمة مرور داخل رابط HTTPS",en:"Password embedded in an HTTPS URL"}},
+{id:"bearer",sev:"high",conf:82,fix:"rotate",re:/Authorization["']?\s*[:=]\s*["']?Bearer\s+([A-Za-z0-9._~+\/-]{20,}={0,2})['"]?/gi,group:1,name:{ar:"توكن Bearer",en:"Bearer token"},desc:{ar:"ترويسة Authorization مضمّنة",en:"Hard-coded Authorization header"}},
+{id:"credit-card",sev:"high",conf:96,fix:"pii",pii:true,re:/\b(?:\d[ -]?){12,18}\d\b/g,validate:v=>luhn(v),name:{ar:"رقم بطاقة دفع (Luhn ✓)",en:"Payment card number (Luhn ✓)"},desc:{ar:"رقم يجتاز تحقق Luhn فعلاً",en:"Number that truly passes Luhn"}},
+{id:"iban",sev:"medium",conf:96,fix:"pii",pii:true,re:/\b[A-Za-z]{2}\d{2}(?:[ ]?[A-Za-z0-9]{4}){2,7}(?:[ ]?[A-Za-z0-9]{1,3})?\b/g,validate:v=>ibanValid(v),name:{ar:"IBAN (Mod-97 ✓)",en:"IBAN (Mod-97 ✓)"},desc:{ar:"حساب بنكي يجتاز Mod-97",en:"Bank account passing Mod-97"}}
+];
+const GENERIC_RE=/(["']?)([A-Za-z0-9_.-]*(?:api[_-]?key|apikey|secret|token|passwd|password|passphrase|pwd|auth[_-]?key|access[_-]?key|private[_-]?key|client[_-]?secret|signing[_-]?key|encryption[_-]?key|master[_-]?key|session[_-]?key|credential|db[_-]?pass)[A-Za-z0-9_.-]*)\1\s*(?::=|=>|[:=])\s*(?:(["'`])((?:(?!\3).){6,}?)\3|([^\s,;}\]#]{6,}))/gi;
+const KNOWN_EXAMPLES=new Set(["AKIA"+"IOSFODNN7"+"EXAMPLE","4242 4242 4242 4242","4242424242424242","DE89 3704 0044 0532 0130 00","DE89370400440532013000"]);
+
+/* ============ scan engine ============ */
+let state={files:[],findings:[],scanned:false,lines:0,suppressed:new Set(),sampleLoaded:false};
+function scanText(name,text,opts,fileIdx=0){
+  const out=[];const lines=text.split(/\r?\n/);
+  lines.forEach((line,idx)=>{
+    if(/(?:\/\/|#|--|\/\*)\s*nosecret\b/i.test(line))return;
+    const claimed=[]; // sorted [start,end] of whole matches
+    const claim=(start,end)=>{
+      let lo=0,hi=claimed.length;
+      while(lo<hi){const mid=(lo+hi)>>1;if(claimed[mid][0]<start)lo=mid+1;else hi=mid}
+      const prev=claimed[lo-1],next=claimed[lo];
+      if(prev&&start<prev[1])return false;
+      if(next&&next[0]<end)return false;
+      claimed.splice(lo,0,[start,end]);return true;
+    };
+    const lineFindings=[];
+    for(const rule of RULES){
+      if(rule.pii&&!opts.pii)continue;
+      rule.re.lastIndex=0;let m;
+      while((m=rule.re.exec(line))!==null){
+        const whole=m[0],val=rule.group?m[rule.group]:whole;
+        if(!val){if(m.index===rule.re.lastIndex)rule.re.lastIndex++;continue}
+        const wStart=m.index,vStart=rule.group?wStart+whole.lastIndexOf(val):wStart;
+        if(isPlaceholder(val)&&!KNOWN_EXAMPLES.has(val))continue;
+        if(rule.skip&&rule.skip(val))continue;
+        let conf=rule.conf,note="",sev=rule.sev;
+        if(rule.validate){const ok=rule.validate(val);if(ok===false&&(rule.id==="credit-card"||rule.id==="iban"))continue;if(ok===true){conf=Math.min(99,conf+2);note="verified"}else if(ok===false){conf=Math.max(40,conf-35);note="unverified"}}
+        if(KNOWN_EXAMPLES.has(val)){conf=30;note="knownExample";sev="low"}
+        if(!claim(wStart,wStart+whole.length))continue;
+        lineFindings.push({rule:rule.id,sev,conf,file:name,fileIdx,line:idx+1,col:vStart+1,value:val,redacted:redact(val),entropy:+shannon(val).toFixed(2),note,fix:rule.fix,_s:vStart,_e:vStart+val.length});
+        if(m.index===rule.re.lastIndex)rule.re.lastIndex++;
+      }
+    }
+    if(opts.generic){
+      GENERIC_RE.lastIndex=0;let m;
+      while((m=GENERIC_RE.exec(line))!==null){
+        const key=m[2],val=m[4]!==undefined?m[4]:m[5];
+        if(!val)continue;
+        const cleanVal=val.replace(/['"`]+$/,"");
+        if(isPlaceholder(cleanVal)||LABEL_VALUE.test(cleanVal.trim()))continue;
+        if(/^(true|false|null|undefined|none)$/i.test(cleanVal))continue;
+        const ent=shannon(cleanVal);
+        const weak=/password|passwd|pwd|passphrase/i.test(key);
+        if(!weak&&ent<opts.entropy)continue;
+        const vStart=line.indexOf(cleanVal,m.index+m[0].indexOf(val));
+        if(vStart<0)continue;
+        if(!claim(vStart,vStart+cleanVal.length))continue;
+        lineFindings.push({rule:"generic-assignment",sev:weak?"high":"medium",conf:weak?78:Math.min(90,55+Math.round(ent*7)),file:name,fileIdx,line:idx+1,col:vStart+1,value:cleanVal,redacted:redact(cleanVal),entropy:+ent.toFixed(2),note:"",fix:weak?"password":"generic",_s:vStart,_e:vStart+cleanVal.length});
+      }
+    }
+    if(lineFindings.length){
+      // Build ONE redacted context per line covering ALL secrets on it, then window around each finding
+      const spans=lineFindings.map(f=>[f._s,f._e,f.redacted]).sort((a,b)=>a[0]-b[0]);
+      let red="",last=0;const shiftAt=[];
+      for(const [a,b,r] of spans){red+=line.slice(last,a)+r;shiftAt.push([a,red.length-r.length]);last=b}
+      red+=line.slice(last);
+      for(const f of lineFindings)red=red.split(f.value).join(f.redacted); // redact repeated copies of the same secret anywhere on the line
+      const trimmed=red.trim(),lead=red.length-red.trimStart().length;
+      for(const f of lineFindings){
+        const pos=(shiftAt.find(([a])=>a===f._s)||[0,0])[1]-lead;
+        let ctx=trimmed;
+        if(ctx.length>220){const from=Math.max(0,Math.min(pos-90,ctx.length-220));ctx=(from>0?"…":"")+ctx.slice(from,from+220)+(from+220<ctx.length?"…":"")}
+        f.context=ctx;delete f._s;delete f._e;out.push(f);
+      }
+    }
+  });
+  return {findings:out,lines:lines.length};
+}
+async function fingerprint(v){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<v.length;i++){const c=v.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}return "fb"+(h2>>>0).toString(16).padStart(8,"0")+(h1>>>0).toString(16).padStart(8,"0")}}
+function keyOf(f){return f.rule+"|"+f.file+"|"+(f.fp||f.redacted)}
+let scanSeq=0;
+async function runScan(){
+  const seq=++scanSeq;
+  const pasted=$("#code").value;
+  const files=[...state.files];
+  if(pasted.trim())files.unshift({name:"snippet.txt",text:pasted});
+  if(!files.length){state.findings=[];state.scanned=false;state.lines=0;state.fileCount=0;render();log(T[lang].nothing);$("#verdict").textContent=T[lang].nothing;return}
+  const opts={entropy:+$("#entropy").value,generic:$("#optGeneric").checked,pii:$("#optPii").checked};
+  let all=[],lines=0;
+  files.forEach((f,i)=>{const r=scanText(f.name,f.text,opts,i);lines+=r.lines;all=all.concat(r.findings)});
+  const cache=new Map();
+  await Promise.all(all.map(async f=>{if(!cache.has(f.value))cache.set(f.value,fingerprint(f.value));f.fp=await cache.get(f.value);delete f.value}));
+  if(seq!==scanSeq)return; // a newer scan or clear superseded this one
+  const sevRank={critical:0,high:1,medium:2,low:3};
+  all.sort((a,b)=>sevRank[a.sev]-sevRank[b.sev]||b.conf-a.conf);
+  state.findings=all;state.lines=lines;state.scanned=true;state.stale=false;state.fileCount=files.length;state.fileNames=files.map(f=>f.name);
+  state.snapshot=pasted.length+"|"+state.files.length;
+  render();
+  log(T[lang].logScan(files.length,lines,active().length));
+}
+const active=()=>state.findings.filter(f=>!state.suppressed.has(keyOf(f)));
+function metrics(){
+  const a=active(),by={critical:0,high:0,medium:0,low:0},types={};
+  a.forEach(f=>{by[f.sev]++;types[f.rule]=(types[f.rule]||0)+1});
+  const score=state.scanned?Math.max(0,100-(by.critical*25+by.high*15+by.medium*8+by.low*3)):null;
+  return{a,by,types,score,unique:new Set(a.map(f=>f.fp)).size,rules:Object.keys(types).length,
+    maxEnt:a.length?Math.max(...a.map(f=>f.entropy)):0,
+    cleanFiles:state.fileCount?state.fileCount-new Set(a.map(f=>f.fileIdx)).size:0,
+    suppressedCount:state.findings.filter(f=>state.suppressed.has(keyOf(f))).length};
+}
+
+/* ============ render ============ */
+function animateNum(el,to,dec=0){const from=parseFloat(el.dataset.v||0);const t0=performance.now();const step=t=>{const p=Math.min(1,(t-t0)/650);const v=from+(to-from)*(1-Math.pow(1-p,3));el.textContent=dec?v.toFixed(dec):Math.round(v).toLocaleString("en-US");if(p<1)requestAnimationFrame(step);else el.dataset.v=to};requestAnimationFrame(step)}
+function ruleName(id){if(id==="generic-assignment")return lang==="ar"?"إسناد سرّي عام":"Generic secret assignment";const r=RULES.find(r=>r.id===id);return r?r.name[lang]:id}
+function render(){
+  const t=T[lang],m=metrics();
+  $("#scoreVal").textContent=m.score===null?"—":m.score;
+  const arc=$("#ringArc");arc.style.strokeDashoffset=m.score===null?452.4:452.4*(1-m.score/100);
+  arc.style.stroke=m.score===null?"#64748b":m.score>=90?"#34d399":m.score>=60?"#fbbf24":"#ff3b4e";
+  $("#verdict").textContent=(!state.scanned?t.verdictNone:m.a.length===0?t.verdictClean:(m.by.critical||m.by.high)?t.verdictBad:t.verdictMid)+(state.stale?" "+t.stale:"");
+  const sb=$("#sampleBanner");sb.style.display=state.sampleLoaded?"block":"none";sb.textContent=t.sampleNote;
+  $("#scoreFormula").textContent=t.formula;
+  const S=t.stats,prev=render._prev||[],vals=[[S.files,state.fileCount||0],[S.lines,state.lines],[S.findings,m.a.length],[S.critical,m.by.critical],[S.unique,m.unique],[S.rules,m.rules],[S.entropy,m.maxEnt,2],[S.suppressed,m.suppressedCount||0],[S.clean,m.cleanFiles]];
+  $("#stats").innerHTML=vals.map((v,i)=>`<div class="stat"><b id="st${i}">0</b><span>${esc(v[0])}</span></div>`).join("");
+  vals.forEach((v,i)=>{const el=$("#st"+i);el.dataset.v=prev[i]||0;animateNum(el,v[1],v[2]||0)});render._prev=vals.map(v=>v[1]);
+  const colors={critical:"#ff3b4e",high:"#ff7a45",medium:"#fbbf24",low:"#22d3ee"};
+  const maxSev=Math.max(1,...Object.values(m.by));
+  $("#sevChart").innerHTML=Object.keys(m.by).map(k=>`<div class="bar"><span>${t.sev[k]}</span><div class="track"><div class="fill" style="background:${colors[k]}" data-w="${m.by[k]/maxSev*100}"></div></div><b>${m.by[k]}</b></div>`).join("");
+  const top=Object.entries(m.types).sort((a,b)=>b[1]-a[1]).slice(0,6),maxT=Math.max(1,...top.map(x=>x[1]));
+  $("#typeChart").innerHTML=top.length?top.map(([k,v])=>`<div class="bar"><span title="${esc(ruleName(k))}">${esc(ruleName(k).slice(0,18))}</span><div class="track"><div class="fill" style="background:linear-gradient(90deg,#22d3ee,#a78bfa)" data-w="${v/maxT*100}"></div></div><b>${v}</b></div>`).join(""):`<div class="empty">${state.scanned?t.cleanMsg:t.verdictNone}</div>`;
+  requestAnimationFrame(()=>$$(".fill").forEach(f=>f.style.width=f.dataset.w+"%"));
+  renderFindings();renderRules();
+}
+function renderFindings(){
+  const t=T[lang],sev=$("#sevFilter").value,q=$("#q").value.trim().toLowerCase(),showSupp=$("#optShowSupp").checked;
+  if(!state.scanned){$("#findings").innerHTML=`<div class="empty">${t.noScan}</div>`;$("#findCount").textContent="";return}
+  let list=state.findings.filter(f=>(showSupp||!state.suppressed.has(keyOf(f)))&&(sev==="all"||f.sev===sev)&&(!q||(ruleName(f.rule)+" "+f.file+" "+f.rule).toLowerCase().includes(q)));
+  $("#findCount").textContent=list.length+" / "+state.findings.length;
+  const cap=state.showCap||200,shown=list.slice(0,cap);
+  $("#findings").innerHTML=list.length?shown.map(f=>{
+    const supp=state.suppressed.has(keyOf(f));
+    return `<article class="finding ${f.sev} ${supp?"suppressed":""}">
+    <div class="fhead"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="tag ${f.sev}">${t.sev[f.sev]}</span><b>${esc(ruleName(f.rule))}</b><span class="meta">${esc(f.file)} · ${t.line} ${f.line} · ${t.col} ${f.col}</span></div>
+    <button class="btn small" type="button" data-mute="${esc(keyOf(f))}">${supp?t.unmute:t.falsePos}</button></div>
+    <code class="ctx">${esc(f.context)}</code>
+    <div class="meta">${t.confidence}: <b>${f.conf}%</b> · ${t.entropyL}: <b>${f.entropy}</b> · ${esc(f.redacted)}${f.note?" · <b>"+esc(t[f.note])+"</b>":""}<br>${t.fingerprint}: <span dir="ltr">${esc((f.fp||"").slice(0,24))}…</span></div>
+    <div class="meta">🛠 <b>${t.fix}:</b> ${esc(FIX[f.fix][lang])}</div></article>`}).join("")
+    +(list.length>cap?`<div style="text-align:center;margin:12px"><button class="btn" type="button" id="moreBtn">${t.showMore} (${list.length-cap})</button></div>`:"")
+    :`<div class="empty">${t.cleanMsg}</div>`;
+  const mb=$("#moreBtn");if(mb)mb.onclick=()=>{state.showCap=cap+200;renderFindings()};
+  $$("[data-mute]").forEach(b=>b.onclick=()=>{const k=b.dataset.mute;const was=state.suppressed.has(k);was?state.suppressed.delete(k):state.suppressed.add(k);log(was?t.logUnmute:t.logMute);render()});
+}
+function renderRules(){
+  $("#ruleCount").textContent=RULES.length+1;
+  $("#rules").innerHTML=RULES.map(r=>`<div class="rule"><b>${esc(r.name[lang])} <span class="tag ${r.sev}">${T[lang].sev[r.sev]}</span></b><span>${esc(r.desc[lang])}</span></div>`).join("")
+   +`<div class="rule"><b>${esc(ruleName("generic-assignment"))} <span class="tag medium">${T[lang].sev.medium}</span></b><span>${lang==="ar"?"إسنادات password/api_key مع إنتروبيا وفلترة نائبات":"password/api_key assignments with entropy + placeholder filtering"}</span></div>`;
+}
+function log(msg){const d=document.createElement("div");d.textContent=new Date().toLocaleTimeString(lang==="ar"?"ar-EG":"en-US")+" — "+msg;const L=$("#log");L.prepend(d);while(L.children.length>100)L.lastChild.remove()}
+
+/* ============ sample (built from fragments so no full fake secret sits in source) ============ */
+function sampleText(){
+  const J=(...p)=>p.join("");
+  return ["# ⚠️ SYNTHETIC SAMPLE — every value below is generated for testing, NOT a real secret",
+  "AWS_ACCESS_KEY_ID="+J("AKIA","7F3K","9Q2M","8X5P","1R4T"),
+  "aws_secret_access_key = '"+J("wJalrXUtnFEMI","/K7MDENG/","bPxRfiCY","zQ8xN2vL4p")+"'",
+  "GITHUB_TOKEN="+J("ghp_","aB3dF6hJ","kL9mN2pQ","rS5tV8wX","yZ1cE4gH","7jK0"),
+  "OPENAI_API_KEY="+J("sk-","proj-","T3BlbkFJ","a1B2c3D4","e5F6g7H8","i9J0kLmN"),
+  "STRIPE_KEY="+J("sk_","live_","51H7qW9e","R2tY5uI8","oP3aS6dF","1gH4jK7z"),
+  "DATABASE_URL="+J("postgres://","app_user:","Sup3rS3cret","Pass@db.","internal:5432/app"),
+  "TELEGRAM_BOT_TOKEN="+J("123456789:","AAH7kQ2m","Z9xP4rT8","vW1yB6nD","3sF5gJ0xQ7m"),
+  "-----BEGIN "+"RSA PRIVATE KEY-----",
+  "password = '"+J("correct-horse-","battery-staple-42")+"'",
+  "api_key = 'your_api_key_here'   # placeholder — should NOT flag",
+  "token = process.env.API_TOKEN   # env reference — should NOT flag",
+  "card = '"+J("4242 ","4242 ","4242 ","4242")+"'   # Luhn-valid test card (known example, downgraded)",
+  "iban = '"+J("DE89 ","3704 ","0044 ","0532 ","0130 00")+"'   # canonical example IBAN (downgraded)",
+  "const debug = true; // clean line"].join("\n");
+}
+
+/* ============ exports (always redacted) ============ */
+function download(name,content,type="text/plain"){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+const csvCell=v=>{let x=String(v);if(/^[=+\-@]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};
+function exportData(kind){
+  if(["json","csv","sarif","checklist"].includes(kind)&&(!state.scanned||state.stale)){log(T[lang].exportBlocked);$("#verdict").textContent=T[lang].exportBlocked;return}
+  const a=active(),m=metrics();
+  if(kind==="json")download("secrets-report-redacted.json",JSON.stringify({tool:"Code Secrets Leak Scanner Studio",by:"Programmer Mortada / المبرمج مرتضى",generatedAt:new Date().toISOString(),scanned:state.scanned,syntheticSample:!!state.sampleLoaded,score:m.score,files:state.fileCount||0,lines:state.lines,findings:a.map(f=>({rule:f.rule,severity:f.sev,confidence:f.conf,file:f.file,line:f.line,column:f.col,redacted:f.redacted,entropy:f.entropy,sha256Prefix:(f.fp||"").slice(0,16),context:f.context,fix:FIX[f.fix][lang]}))},null,2),"application/json");
+  else if(kind==="csv")download("secrets-report-redacted.csv","\uFEFFrule,severity,confidence,file,line,column,redacted,entropy,sha256_prefix\n"+a.map(f=>[f.rule,f.sev,f.conf,f.file,f.line,f.col,f.redacted,f.entropy,(f.fp||"").slice(0,16)].map(csvCell).join(",")).join("\n"),"text/csv;charset=utf-8");
+  else if(kind==="sarif")download("secrets-report.sarif",JSON.stringify({version:"2.1.0",$schema:"https://json.schemastore.org/sarif-2.1.0.json",runs:[{tool:{driver:{name:"Code Secrets Leak Scanner Studio",version:"1.1.0",semanticVersion:"1.1.0",informationUri:"https://murtaza-omr.github.io/code-secrets-leak-scanner/",rules:[...new Set(a.map(f=>f.rule))].map(id=>({id,name:id,shortDescription:{text:ruleName(id)}}))}},results:a.map(f=>({ruleId:f.rule,level:f.sev==="critical"||f.sev==="high"?"error":f.sev==="medium"?"warning":"note",message:{text:ruleName(f.rule)+" "+f.redacted+" (SHA-256 "+(f.fp||"").slice(0,16)+"…)"},partialFingerprints:{sha256Prefix:(f.fp||"").slice(0,16)},locations:[{physicalLocation:{artifactLocation:{uri:encodeURI(f.file)},region:{startLine:f.line,startColumn:f.col}}}]}))}]},null,2),"application/json");
+  else if(kind==="checklist")download("secrets-fix-checklist.txt",(lang==="ar"?"قائمة إصلاح الأسرار — المبرمج مرتضى\n":"Secrets fix checklist — Programmer Mortada\n")+"=".repeat(46)+"\n"+(a.length?a.map((f,i)=>`${i+1}. [${f.sev.toUpperCase()}] ${ruleName(f.rule)} — ${f.file.replace(/[\r\n]/g," ")}:${f.line} (${f.redacted})\n   ${FIX[f.fix][lang]}`).join("\n\n"):(lang==="ar"?"لا نتائج نشطة. أحسنت!":"No active findings. Well done!"))+"\n\n"+(lang==="ar"?"تذكير: التدوير عند المزوّد أولاً، ثم الحذف من الكود والتاريخ، ثم منع التكرار بـ pre-commit.":"Reminder: rotate at the provider first, then purge code + history, then prevent repeats with pre-commit."));
+  else if(kind==="precommit")download("pre-commit-and-gitleaks.txt","# .pre-commit-config.yaml\nrepos:\n  - repo: https://github.com/gitleaks/gitleaks\n    rev: v8.21.2\n    hooks:\n      - id: gitleaks\n\n# .gitleaks.toml (extend defaults; allowlist only reviewed false positives)\ntitle = \"gitleaks config\"\n[extend]\nuseDefault = true\n\n# Install: pip install pre-commit && pre-commit install\n# Full-history scan: gitleaks detect --source . --redact\n");
+  else if(kind==="gitignore")download("gitignore-secrets.txt","# Secrets — never commit\n.env\n.env.*\n!.env.example\n*.pem\n*.key\n*.p12\n*.pfx\nid_rsa*\nid_ed25519*\ncredentials.json\nservice-account*.json\n.secrets/\n*.keystore\n");
+  log(T[lang].logExport(kind));
+}
+
+/* ============ files / events ============ */
+async function addFiles(fileList){
+  const incoming=[...fileList];let added=0;const skipped=[];
+  for(const f of incoming){
+    if(state.files.length>=30){skipped.push(f.name+" (30 max)");continue}
+    if(f.size>2*1024*1024){skipped.push(f.name+" (>2MB)");continue}
+    try{
+      const text=await f.text();
+      const ctrl=(text.slice(0,4096).match(/[\x00-\x08\x0E-\x1F\uFFFD]/g)||[]).length;
+      if(ctrl>20){skipped.push(f.name+" (binary)");continue}
+      if(state.files.some(x=>x.name===f.name&&x.text===text)){skipped.push(f.name+" (duplicate)");continue}
+      state.files.push({name:f.name,text});added++;
+    }catch(e){skipped.push(f.name+" (unreadable)")}
+  }
+  $("#fileList").textContent=state.files.map(f=>f.name).join(" · ");
+  if(skipped.length)log(T[lang].logSkipped(skipped.length,skipped.slice(0,3).join(", ")));
+  if(added){log(T[lang].logFiles(added));runScan()}
+}
+$("#drop").onclick=()=>$("#files").click();
+$("#drop").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#files").click()}};
+$("#files").onchange=e=>{addFiles(e.target.files);e.target.value=""};
+["dragover","drop"].forEach(ev=>addEventListener(ev,e=>e.preventDefault()));
+["dragover","dragenter"].forEach(ev=>$("#drop").addEventListener(ev,e=>{e.preventDefault();$("#drop").classList.add("over")}));
+["dragleave","drop"].forEach(ev=>$("#drop").addEventListener(ev,e=>{e.preventDefault();$("#drop").classList.remove("over")}));
+$("#drop").addEventListener("drop",e=>addFiles(e.dataTransfer.files));
+$("#scanBtn").onclick=runScan;
+$("#sampleBtn").onclick=()=>{$("#code").value=sampleText();state.sampleLoaded=true;log(T[lang].logSample);runScan()};
+$("#clearBtn").onclick=()=>{scanSeq++;$("#code").value="";$("#files").value="";$("#q").value="";$("#sevFilter").value="all";state={files:[],findings:[],scanned:false,lines:0,suppressed:new Set(),sampleLoaded:false,showCap:200};$("#fileList").textContent="";log(T[lang].logClear);render()};
+let entropyTimer=null;
+$("#entropy").oninput=e=>{$("#entropyVal").textContent=(+e.target.value).toFixed(1);if(state.scanned){clearTimeout(entropyTimer);entropyTimer=setTimeout(runScan,250)}};
+$("#code").addEventListener("input",()=>{if(state.scanned&&!state.stale){state.stale=true;render()}});
+["optGeneric","optPii"].forEach(id=>$("#"+id).onchange=()=>{if(state.scanned)runScan()});
+$("#optShowSupp").onchange=renderFindings;
+$("#sevFilter").onchange=renderFindings;$("#q").oninput=renderFindings;
+$$("[data-exp]").forEach(b=>b.onclick=()=>exportData(b.dataset.exp));
+
+/* ============ language ============ */
+function applyLang(){
+  const t=T[lang];document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  $$("[data-i]").forEach(el=>{const v=t[el.dataset.i];if(typeof v==="string")el.textContent=v});
+  $("#langBtn").textContent=lang==="ar"?"English":"العربية";
+  $("#q").placeholder=t.searchPh;$("#qin").placeholder=t.askPh;
+  const prevSev=$("#sevFilter").value||"all";
+  $("#sevFilter").innerHTML=`<option value="all">${t.allSev}</option>`+Object.keys(t.sev).map(k=>`<option value="${k}">${t.sev[k]}</option>`).join("");
+  $("#sevFilter").value=prevSev;
+  document.title=t.title+" | "+t.credit;
+  $("#steps").innerHTML=t.steps.map(s=>`<li>${s}</li>`).join("");
+  $("#quick").innerHTML=t.quick.map(q=>`<button type="button">${esc(q)}</button>`).join("");
+  $$("#quick button").forEach(b=>b.onclick=()=>askSab(b.textContent));
+  render();
+}
+$("#langBtn").onclick=()=>{lang=lang==="ar"?"en":"ar";localStorage.setItem("secrets-lang",lang);applyLang()};
+
+/* ============ Sabouna AI ============ */
+const pupils=$$("#sabBtn .pupil");
+function moveEyes(x,y){const r=$("#sabBtn").getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;const a=Math.atan2(y-cy,x-cx),d=Math.min(3.4,Math.hypot(x-cx,y-cy)/60);pupils.forEach(p=>p.style.transform=`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px)`)}
+addEventListener("pointermove",e=>moveEyes(e.clientX,e.clientY),{passive:true});
+addEventListener("touchmove",e=>{const t=e.touches[0];if(t)moveEyes(t.clientX,t.clientY)},{passive:true});
+let greeted=false;
+function setPanel(open){const p=$("#sabPanel");p.classList.toggle("hide",!open);p.setAttribute("aria-hidden",String(!open));if(open)p.removeAttribute("inert");else p.setAttribute("inert","");$("#sabBtn").setAttribute("aria-expanded",String(open));if(open){if(!greeted){greeted=true;addMsg(T[lang].greet,"bot")}$("#qin").focus()}else $("#sabBtn").focus()}
+$("#sabBtn").onclick=()=>setPanel($("#sabPanel").classList.contains("hide"));
+$("#sabClose").onclick=()=>setPanel(false);
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sabPanel").classList.contains("hide"))setPanel(false)});
+function addMsg(text,who){const d=document.createElement("div");d.className="msg "+who;d.textContent=text;$("#msgs").appendChild(d);$("#msgs").scrollTop=1e9;return d}
+function looksLikeSecret(s){
+  if(RULES.some(r=>{r.re.lastIndex=0;return r.re.test(s)}))return true;
+  GENERIC_RE.lastIndex=0;if(GENERIC_RE.test(s))return true;
+  return /(password|passwd|pwd|api[_-]?key|secret|token|كلمة المرور)\s*[:=]\s*\S{4,}/i.test(s)
+      ||/\bBearer\s+[A-Za-z0-9._~+\/-]{16,}/.test(s)
+      ||/\b[A-Za-z][A-Za-z0-9_]*_(KEY|SECRET|TOKEN|PASSWORD)\s*=\s*\S{6,}/i.test(s)
+      ||/(api[_-]?key|secret|token|password)\s+(is|هو|هي)\s+\S{6,}/i.test(s)
+      ||/(my password is|كلمة مروري هي)\s+\S+/i.test(s);
+}
+function localAnswer(q){
+  const s=q.toLowerCase(),m=metrics(),ar=lang==="ar";
+  if(/اسمك|your name|من أنت|who are you/.test(s))return ar?"أنا صابونة AI 🔴 مساعدك داخل هذا المشروع.":"I'm Sabouna AI 🔴 your assistant inside this project.";
+  if(/من صنع|من طوّر|who made|who developed|developer/.test(s))return ar?"صنعني وطوّرني المبرمج مرتضى، وهذا المشروع من مشاريعه اليومية.":"I was made and developed by Programmer Mortada (المبرمج مرتضى), and this is one of his daily projects.";
+  if(/خصوص|privacy|يرسل|خادم|upload|server/.test(s))return ar?"الفحص محلي 100٪ داخل متصفحك: لا تُرفع ملفاتك ولا أسرارك لأي خادم، والصادرات منقّحة مع بصمة SHA-256 مختصرة فقط. أسئلتك العامة لي تُرسل إلى موقع صابونة للإجابة، لذلك أمنع إرسال أي سؤال يطابق أنماط الأسرار المعروفة.":"Scanning is 100% local in your browser: your files and secrets are never uploaded, and exports are redacted with only a short SHA-256 fingerprint prefix. Your general questions to me go to the Sabouna site for answering, which is why I block sending any question matching known secret patterns.";
+  if(/درج|score|calculated|تحسب/.test(s)&&state.scanned)return ar?`درجتك الحالية ${m.score}/100: ${m.a.length} نتيجة نشطة (حرجة ${m.by.critical}، عالية ${m.by.high}، متوسطة ${m.by.medium}، منخفضة ${m.by.low}). الدرجة = 100 − (حرجة×25 + عالية×15 + متوسطة×8 + منخفضة×3).`:`Your current score is ${m.score}/100: ${m.a.length} active findings (critical ${m.by.critical}, high ${m.by.high}, medium ${m.by.medium}, low ${m.by.low}). Score = 100 − (critical×25 + high×15 + medium×8 + low×3).`;
+  if(/ما هذا|what is|مشروع|project|فكرة/.test(s))return ar?"هذا استوديو كشف الأسرار المسرّبة: يفحص كودك وملفات .env والإعدادات محلياً بالكامل عن مفاتيح API وتوكنات ومفاتيح خاصة وكلمات مرور وروابط قواعد بيانات، مع تحقق حقيقي (CRC32 لتوكنات GitHub، Luhn للبطاقات، Mod-97 لـIBAN، إنتروبيا شانون) وتقارير منقّحة لا تُعيد نشر السر. مثل GitGuardian وGitleaks الأمريكية، بالعربي والإنجليزي.":"This is the Code Secrets Leak Scanner: it scans your code, .env and config fully locally for API keys, tokens, private keys, passwords and database URLs, with real validation (GitHub CRC32, card Luhn, IBAN Mod-97, Shannon entropy) and redacted reports that never re-publish a secret. Like US GitGuardian/Gitleaks, in Arabic and English.";
+  if(/كيف|استخدم|use|how/.test(s))return ar?"الصق كوداً أو اسحب ملفاتك (تبقى على جهازك)، اضغط «افحص الآن»، راجع لوحة التحكم والنتائج بسطرها وسياقها المنقّح، دوّر أي سر حقيقي عند المزوّد فوراً، ثم صدّر تقريراً منقّحاً وفعّل pre-commit. جرّب العيّنة الاصطناعية أولاً إن أردت.":"Paste code or drop your files (they stay on your device), press Scan now, read the dashboard and each finding with its line and redacted context, rotate any real secret at the provider immediately, then export a redacted report and enable pre-commit. Try the synthetic sample first if you like.";
+  if(/درج|نتيج|score|result|لوحة|dashboard|مؤشر/.test(s)){
+    if(!state.scanned)return ar?"لم تفحص بعد، فلا درجة حتى الآن. الصق كوداً أو حمّل العيّنة الاصطناعية واضغط «افحص الآن» وسأقرأ نتيجتك الحقيقية.":"You haven't scanned yet, so there is no score. Paste code or load the synthetic sample and press Scan now, and I'll read your real result.";
+    return ar?`درجتك الحالية ${m.score}/100 من فحص ${state.fileCount||0} ملف و${state.lines} سطر: ${m.a.length} نتيجة نشطة (حرجة ${m.by.critical}، عالية ${m.by.high}، متوسطة ${m.by.medium}، منخفضة ${m.by.low})، ${m.unique} سر فريد، أعلى إنتروبيا ${m.maxEnt}. الدرجة = 100 − (حرجة×25 + عالية×15 + متوسطة×8 + منخفضة×3).`:`Your current score is ${m.score}/100 from ${state.fileCount||0} files and ${state.lines} lines: ${m.a.length} active findings (critical ${m.by.critical}, high ${m.by.high}, medium ${m.by.medium}, low ${m.by.low}), ${m.unique} unique secrets, max entropy ${m.maxEnt}. Score = 100 − (critical×25 + high×15 + medium×8 + low×3).`;}
+  if(/وجدت|سر|secret|found|ماذا أفعل|what now|دوّر|rotate/.test(s))return ar?"أولاً دوّر/ألغِ السر عند المزوّد فوراً — هذا أهم من الحذف، لأن أي نسخة منشورة مكشوفة. ثانياً انقله إلى متغيرات بيئة أو مدير أسرار. ثالثاً احذفه من الكود وتاريخ Git بـ git filter-repo. رابعاً راجع سجلات الاستخدام عند المزوّد، وفعّل pre-commit + gitleaks حتى لا يتكرر. لا ترسل السر لأي أحد، ولا تلصقه هنا.":"First rotate/revoke the secret at the provider immediately — that matters more than deletion, because any published copy is exposed. Second, move it to environment variables or a secret manager. Third, purge it from code and Git history with git filter-repo. Fourth, review provider usage logs and enable pre-commit + gitleaks so it never repeats. Never send the secret to anyone, and don't paste it here.";
+  if(/خصوص|يرسل|خادم|privacy|upload|server|آمن|safe/.test(s))return ar?"الفحص محلي 100٪ داخل متصفحك: لا تُرفع ملفاتك ولا أسرارك لأي خادم، والصادرات منقّحة مع بصمة SHA-256 فقط. أسئلتك العامة لي تُرسل إلى موقع صابونة للإجابة، لذلك أمنع إرسال أي سؤال يبدو أنه يحتوي سراً.":"Scanning is 100% local in your browser: your files and secrets are never uploaded, and exports are redacted with only a SHA-256 fingerprint. Your general questions to me go to the Sabouna site for answering, which is why I block sending any question that looks like it contains a secret.";
+  if(/من صنع|من طوّر|who made|developer|مرتضى|mortada/.test(s))return ar?"صنعني وطوّرني المبرمج مرتضى، وهذا المشروع من مشاريعه اليومية.":"I was made and developed by Programmer Mortada (المبرمج مرتضى), and this is one of his daily projects.";
+  if(/اسمك|your name|من أنت|who are you/.test(s))return ar?"أنا صابونة AI 🔴 مساعدك داخل هذا المشروع.":"I'm Sabouna AI 🔴 your assistant inside this project.";
+  return null;
+}
+let history=[];
+async function askSab(q){
+  q=(q||"").trim();if(!q)return;
+  $("#qin").value="";
+  if(looksLikeSecret(q)){addMsg(lang==="ar"?"⛔ [رسالة محجوبة: بدت أنها تحتوي سراً]":"⛔ [blocked message: looked like it contained a secret]","me");addMsg(lang==="ar"?"⛔ توقفت: سؤالك يبدو أنه يحتوي سراً حقيقياً، فلن أرسله لأي مكان. احذف السر من سؤالك، ودوّره عند المزوّد فوراً إن كان حقيقياً ومنشوراً.":"⛔ Stopped: your question looks like it contains a real secret, so I won't send it anywhere. Remove the secret from your question, and rotate it at the provider immediately if it is real and published.","bot");return}
+  addMsg(q,"me");
+  const local=localAnswer(q);
+  if(local){addMsg(local,"bot");history.push({role:"user",content:q},{role:"assistant",content:local});history=history.slice(-20);return}
+  const wait=addMsg("","bot");wait.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
+  try{
+    const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),20000);
+    const r=await fetch("https://sabouna-ai-production.up.railway.app/api/assistant/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:ctrl.signal,body:JSON.stringify({message:q,project:"code-secrets-leak-scanner",lang,history:history.slice(-10)})});
+    clearTimeout(timer);
+    const d=await r.json().catch(()=>({}));
+    const reply=d.reply||d.error||(lang==="ar"?"عذراً، صابونة غير متاحة حالياً للأسئلة العامة. أسئلة المشروع ونتائجك أجيب عنها محلياً دائماً.":"Sorry, Sabouna is currently unavailable for general questions. Project and results questions are always answered locally.");
+    wait.textContent=reply;history.push({role:"user",content:q},{role:"assistant",content:reply});history=history.slice(-20);
+  }catch(e){wait.textContent=lang==="ar"?"عذراً، تعذّر الاتصال بموقع صابونة للأسئلة العامة حالياً. أسئلة المشروع ونتائجك أجيب عنها محلياً دائماً.":"Sorry, I couldn't reach the Sabouna site for general questions right now. Project and results questions are always answered locally."}
+  $("#msgs").scrollTop=1e9;
+}
+$("#ask").onsubmit=e=>{e.preventDefault();askSab($("#qin").value)};
+applyLang();
+window.__secrets={scanText,shannon,luhn,ibanValid,crc32,githubChecksum,redact,isPlaceholder,sampleText,RULES};
+</script>
+</body>
+</html>
